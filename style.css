@@ -3,41 +3,49 @@ body {
   overflow: hidden;
   background: #2d5a27;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  touch-action: none;
 }
 #ui-bar {
   position: fixed;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(20, 35, 18, 0.88);
-  color: #fff;
-  padding: 10px 20px;
-  border-radius: 12px;
+  top: 10px;
+  right: 12px;
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 8px;
   z-index: 10;
-  border: 2px solid #4a7c44;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.4);
 }
-.title { font-weight: bold; font-size: 16px; color: #a3e635; }
-.controls { display: flex; align-items: center; gap: 12px; font-size: 14px; }
-select, button {
-  background: #365314;
+.pill, button {
+  background: rgba(15, 23, 42, 0.72);
   color: #fff;
-  border: 1px solid #65a30d;
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: bold;
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
 }
-button:hover, select:hover { background: #4d7c0f; }
+select {
+  background: transparent;
+  color: #fff;
+  border: none;
+  font-weight: bold;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+}
+select option {
+  background: #1e293b;
+  color: #fff;
+}
+button:hover, .pill:hover { background: rgba(30, 41, 59, 0.9); }
 canvas { display: block; width: 100vw; height: 100vh; }
 #overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.7);
+  background: rgba(0, 0, 0, 0.65);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -45,11 +53,16 @@ canvas { display: block; width: 100vw; height: 100vh; }
 }
 #overlay.hidden { display: none; }
 .modal {
-  background: #1a2e18;
-  border: 3px solid #84cc16;
-  padding: 32px 48px;
-  border-radius: 16px;
+  background: #1e293b;
+  padding: 28px 42px;
+  border-radius: 14px;
   text-align: center;
   color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
 }
-.modal h1 { margin-bottom: 20px; font-size: 32px; }
+.modal h1 { font-size: 30px; }
+.modal p { font-size: 16px; color: #cbd5e1; }
+.modal button { font-size: 20px; padding: 8px 20px; background: #3b82f6; }
