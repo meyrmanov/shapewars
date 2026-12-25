@@ -27,6 +27,21 @@ function formatTime(sec) {
   return `${m}:${s}`;
 }
 
+function checkGameEnd() {
+  if (gameOver) return;
+  const alive = new Set();
+  bases.forEach(b => { if (b.owner !== -1) alive.add(b.owner); });
+  units.forEach(u => { if (u.owner !== -1) alive.add(u.owner); });
+  queues.forEach(q => { if (q.owner !== -1) alive.add(q.owner); });
+
+  if (!alive.has(0) || (alive.size === 1 && alive.has(0))) {
+    gameOver = true;
+    document.getElementById('result-text').textContent = alive.has(0) ? '🏆 Победа!' : '💀 Поражение!';
+    document.getElementById('time-text').textContent = 'Время игры: ' + formatTime(matchTime);
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+}
+
 function initGame() {
   gameOver = false; selected = null; matchTime = 0; countdown = 3;
   bases = new Array(); units = new Array(); queues = new Array();
@@ -49,7 +64,6 @@ function initGame() {
     castleSel.value = String(count);
   }
 
-  // Быстрая генерация свободных слотов без зависаний
   const cols = canvas.width > canvas.height ? 5 : 4;
   const rows = Math.ceil(count / cols);
   const startY = 105;
@@ -69,7 +83,6 @@ function initGame() {
     }
   }
 
-  // Перемешиваем слоты
   for (let i = slots.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     const tmp = slots.at(i);
@@ -135,7 +148,11 @@ function update(dt) {
 
   for (let i = queues.length - 1; i >= 0; i--) {
     const q = queues.at(i);
-    if (q.from.owner !== q.owner) { queues.splice(i, 1); continue; }
+    if (q.from.owner !== q.owner) {
+      queues.splice(i, 1);
+      checkGameEnd();
+      continue;
+    }
     q.timer -= dt;
     while (q.timer <= 0 && q.left > 0) {
       q.left--; q.timer += 0.085;
@@ -154,19 +171,15 @@ function update(dt) {
   for (let i = units.length - 1; i >= 0; i--) {
     const u = units.at(i), dx = u.to.x - u.x, dy = u.to.y - u.y, dist = Math.hypot(dx, dy);
     if (dist < 24) {
-      if (u.to.owner === u.owner) u.to.troops++;
-      else if (--u.to.troops < 0) {
-        u.to.owner = u.owner; u.to.troops = 1;
+      if (u.to.owner === u.owner) {
+        u.to.troops++;
+      } else if (--u.to.troops < 0) {
+        u.to.owner = u.owner;
+        u.to.troops = 1;
         if (typeof playCaptureSound === 'function') playCaptureSound();
-        const alive = new Set(bases.concat(units).map(x => x.owner).filter(o => o !== -1));
-        if (!alive.has(0) || alive.size === 1) {
-          gameOver = true;
-          document.getElementById('result-text').textContent = alive.has(0) ? '🏆 Победа!' : '💀 Поражение!';
-          document.getElementById('time-text').textContent = 'Время игры: ' + formatTime(matchTime);
-          document.getElementById('overlay').classList.remove('hidden');
-        }
       }
       units.splice(i, 1);
+      checkGameEnd();
     } else {
       u.wob += dt * 7;
       const nx = dx / dist, ny = dy / dist, s = Math.sin(u.wob) * 10;
