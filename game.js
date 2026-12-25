@@ -17,14 +17,6 @@ const PLAYERS = new Array(
 let bases = new Array(), units = new Array(), queues = new Array(), trees = new Array(), flowers = new Array();
 let selected = null, mouse = { x: 0, y: 0 }, gameOver = false, lastT = 0, aiT = 0, stepT = 0, matchTime = 0;
 
-function populateSelects() {
-  const cSel = document.getElementById('castle-count');
-  for (let i = 5; i <= 20; i++) cSel.add(new Option(i, i, i === 10, i === 10));
-  const bSel = document.getElementById('bot-count');
-  for (let i = 1; i <= 9; i++) bSel.add(new Option(i, i, i === 3, i === 3));
-}
-populateSelects();
-
 function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
 window.addEventListener('resize', resize);
 resize();
@@ -40,20 +32,27 @@ function initGame() {
   bases = new Array(); units = new Array(); queues = new Array();
   document.getElementById('overlay').classList.add('hidden');
 
-  const botCount = parseInt(document.getElementById('bot-count').value, 10);
+  const botSel = document.getElementById('bot-count');
+  const castleSel = document.getElementById('castle-count');
+  const botCount = parseInt(botSel.value, 10) || 3;
   const totalPlayers = botCount + 1;
-  const count = Math.max(totalPlayers, parseInt(document.getElementById('castle-count').value, 10));
+  let count = parseInt(castleSel.value, 10) || 10;
+
+  if (count < totalPlayers) {
+    count = totalPlayers;
+    castleSel.value = String(count);
+  }
 
   trees = Array.from({ length: 65 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: 14 + Math.random() * 14 }));
   flowers = Array.from({ length: 120 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, c: Math.random() > 0.5 ? '#fde047' : '#ffffff' }));
 
-  let minDist = 135;
-  for (let tries = 0; bases.length < count && tries < 8000; tries++) {
-    if (tries === 3000) minDist = 95;
-    if (tries === 6000) minDist = 72;
-    const x = 75 + Math.random() * Math.max(120, canvas.width - 150);
-    const y = 115 + Math.random() * Math.max(120, canvas.height - 165);
-    if (y < 110 || (x < 105 && y < 105)) continue; // Запрет спавна в зоне меню и диаграммы
+  let minDist = 130;
+  for (let tries = 0; bases.length < count && tries < 10000; tries++) {
+    if (tries === 3000) minDist = 90;
+    if (tries === 6500) minDist = 65;
+    const x = 65 + Math.random() * Math.max(100, canvas.width - 130);
+    const y = 110 + Math.random() * Math.max(100, canvas.height - 155);
+    if (y < 105 || (x < 95 && y < 95)) continue;
     if (bases.every(b => Math.hypot(b.x - x, b.y - y) > minDist)) {
       const idx = bases.length;
       const owner = idx < totalPlayers ? idx : -1;
@@ -76,7 +75,7 @@ function update(dt) {
   const diff = document.getElementById('difficulty').value;
   const spawnRate = diff === 'easy' ? 1.4 : diff === 'med' ? 1.1 : 0.85;
   const aiRate = diff === 'easy' ? 3.5 : diff === 'med' ? 2.2 : 1.3;
-  const activeCount = parseInt(document.getElementById('bot-count').value, 10) + 1;
+  const activeCount = (parseInt(document.getElementById('bot-count').value, 10) || 3) + 1;
 
   bases.forEach(b => {
     if (b.owner !== -1 && b.troops < 60 && (b.timer += dt) >= spawnRate) { b.timer = 0; b.troops++; }
