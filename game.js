@@ -32,6 +32,12 @@ function initGame() {
   bases = new Array(); units = new Array(); queues = new Array();
   document.getElementById('overlay').classList.add('hidden');
 
+  const cdEl = document.getElementById('countdown');
+  if (cdEl) {
+    cdEl.textContent = '3';
+    cdEl.classList.remove('hidden');
+  }
+
   const botSel = document.getElementById('bot-count');
   const castleSel = document.getElementById('castle-count');
   const botCount = parseInt(botSel.value, 10) || 3;
@@ -43,23 +49,56 @@ function initGame() {
     castleSel.value = String(count);
   }
 
-  trees = Array.from({ length: 65 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: 14 + Math.random() * 14 }));
-  flowers = Array.from({ length: 120 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, c: Math.random() > 0.5 ? '#fde047' : '#ffffff' }));
+  // Быстрая генерация свободных слотов без зависаний
+  const cols = canvas.width > canvas.height ? 5 : 4;
+  const rows = Math.ceil(count / cols);
+  const startY = 105;
+  const usableW = Math.max(200, canvas.width - 110);
+  const usableH = Math.max(200, canvas.height - startY - 55);
+  const cellW = usableW / cols;
+  const cellH = usableH / rows;
 
-  let minDist = 130;
-  for (let tries = 0; bases.length < count && tries < 10000; tries++) {
-    if (tries === 3000) minDist = 90;
-    if (tries === 6500) minDist = 65;
-    const x = 65 + Math.random() * Math.max(100, canvas.width - 130);
-    const y = 110 + Math.random() * Math.max(100, canvas.height - 155);
-    if (y < 105 || (x < 95 && y < 95)) continue;
-    if (bases.every(b => Math.hypot(b.x - x, b.y - y) > minDist)) {
-      const idx = bases.length;
-      const owner = idx < totalPlayers ? idx : -1;
-      bases.push({ x, y, owner, troops: owner === -1 ? 8 + Math.floor(Math.random() * 8) : 15, timer: 0 });
+  const slots = new Array();
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const jitterX = (Math.random() - 0.5) * cellW * 0.45;
+      const jitterY = (Math.random() - 0.5) * cellH * 0.45;
+      const x = 55 + cellW * (c + 0.5) + jitterX;
+      const y = startY + cellH * (r + 0.5) + jitterY;
+      slots.push({ x, y });
     }
   }
-  trees = trees.filter(t => bases.every(b => Math.hypot(b.x - t.x, b.y - t.y) > 70));
+
+  // Перемешиваем слоты
+  for (let i = slots.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = slots.at(i);
+    slots[i] = slots.at(j);
+    slots[j] = tmp;
+  }
+
+  for (let i = 0; i < count && i < slots.length; i++) {
+    const owner = i < totalPlayers ? i : -1;
+    bases.push({
+      x: slots.at(i).x,
+      y: slots.at(i).y,
+      owner: owner,
+      troops: owner === -1 ? 8 + Math.floor(Math.random() * 8) : 15,
+      timer: 0
+    });
+  }
+
+  trees = Array.from({ length: 45 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: 14 + Math.random() * 12
+  })).filter(t => bases.every(b => Math.hypot(b.x - t.x, b.y - t.y) > 65));
+
+  flowers = Array.from({ length: 90 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    c: Math.random() > 0.5 ? '#fde047' : '#ffffff'
+  }));
 }
 
 function sendCrowd(from, to) {
@@ -73,6 +112,14 @@ function update(dt) {
   if (gameOver) return;
   if (countdown > 0) {
     countdown = Math.max(0, countdown - dt);
+    const cdEl = document.getElementById('countdown');
+    if (cdEl) {
+      if (countdown > 0) {
+        cdEl.textContent = Math.ceil(countdown);
+      } else {
+        cdEl.classList.add('hidden');
+      }
+    }
     return;
   }
 
