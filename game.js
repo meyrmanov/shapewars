@@ -20,17 +20,18 @@ let viewW = window.innerWidth, viewH = window.innerHeight;
 
 function resize() {
   const prevW = viewW, prevH = viewH;
-  viewW = document.documentElement.clientWidth || window.innerWidth;
-  viewH = document.documentElement.clientHeight || window.innerHeight;
+  const rect = canvas.getBoundingClientRect();
+  viewW = rect.width || window.innerWidth;
+  viewH = rect.height || window.innerHeight;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  canvas.width = Math.floor(viewW * dpr);
-  canvas.height = Math.floor(viewH * dpr);
+  canvas.width = Math.round(viewW * dpr);
+  canvas.height = Math.round(viewH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   if (bases.length > 0 && prevW > 0 && prevH > 0) {
     const rx = viewW / prevW, ry = viewH / prevH;
-    bases.forEach(b => { b.x *= rx; b.y = Math.max(95, b.y * ry); });
+    bases.forEach(b => { b.x *= rx; b.y = Math.max(75, b.y * ry); });
     units.forEach(u => { u.x *= rx; u.y *= ry; });
     trees.forEach(t => { t.x *= rx; t.y *= ry; });
     flowers.forEach(f => { f.x *= rx; f.y *= ry; });
@@ -79,67 +80,40 @@ function initGame() {
   document.getElementById('overlay').classList.add('hidden');
 
   const cdEl = document.getElementById('countdown');
-  if (cdEl) {
-    cdEl.textContent = '3';
-    cdEl.classList.remove('hidden');
-  }
+  if (cdEl) { cdEl.textContent = '3'; cdEl.classList.remove('hidden'); }
 
-  const botSel = document.getElementById('bot-count');
-  const castleSel = document.getElementById('castle-count');
-  const botCount = parseInt(botSel.value, 10) || 3;
+  const botCount = parseInt(document.getElementById('bot-count').value, 10) || 3;
   const totalPlayers = botCount + 1;
+  const castleSel = document.getElementById('castle-count');
   let count = parseInt(castleSel.value, 10) || 10;
+  if (count < totalPlayers) { count = totalPlayers; castleSel.value = String(count); }
 
-  if (count < totalPlayers) {
-    count = totalPlayers;
-    castleSel.value = String(count);
-  }
+  const sc = typeof getScale === 'function' ? getScale() : 0.7;
+  const padX = Math.round(45 * sc);
+  const topY = Math.round(78 * sc);
+  const botY = Math.round(35 * sc);
 
-  const cols = viewW > viewH ? 5 : 3;
-  const rows = Math.ceil(count / cols);
-  const startY = 95;
-  const padX = viewW < 520 ? 38 : 55;
-  const usableW = Math.max(160, viewW - padX * 2);
-  const usableH = Math.max(180, viewH - startY - 45);
-  const cellW = usableW / cols;
-  const cellH = usableH / rows;
-
-  const slots = new Array();
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const jitterX = (Math.random() - 0.5) * cellW * 0.4;
-      const jitterY = (Math.random() - 0.5) * cellH * 0.4;
-      const x = padX + cellW * (c + 0.5) + jitterX;
-      const y = startY + cellH * (r + 0.5) + jitterY;
-      slots.push({ x, y });
+  // Расставляем замки равномерно по всей площади с максимальной дистанцией
+  let minDist = Math.sqrt((viewW * (viewH - topY)) / count) * 0.68;
+  for (let tries = 0; bases.length < count && tries < 2500; tries++) {
+    if (tries % 400 === 399) minDist *= 0.88;
+    const x = padX + Math.random() * Math.max(80, viewW - padX * 2);
+    const y = topY + Math.random() * Math.max(80, viewH - topY - botY);
+    if (x < 75 * sc && y < 75 * sc) continue;
+    if (bases.every(b => Math.hypot(b.x - x, b.y - y) > minDist)) {
+      const idx = bases.length;
+      const owner = idx < totalPlayers ? idx : -1;
+      bases.push({ x, y, owner, troops: owner === -1 ? 8 + Math.floor(Math.random() * 8) : 15, timer: 0 });
     }
   }
 
-  for (let i = slots.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = slots.at(i);
-    slots[i] = slots.at(j);
-    slots[j] = tmp;
-  }
-
-  for (let i = 0; i < count && i < slots.length; i++) {
-    const owner = i < totalPlayers ? i : -1;
-    bases.push({
-      x: slots.at(i).x,
-      y: slots.at(i).y,
-      owner: owner,
-      troops: owner === -1 ? 8 + Math.floor(Math.random() * 8) : 15,
-      timer: 0
-    });
-  }
-
-  trees = Array.from({ length: 40 }, () => ({
+  trees = Array.from({ length: 38 }, () => ({
     x: Math.random() * viewW,
     y: Math.random() * viewH,
-    r: 13 + Math.random() * 11
-  })).filter(t => bases.every(b => Math.hypot(b.x - t.x, b.y - t.y) > 55));
+    r: 13 + Math.random() * 10
+  })).filter(t => bases.every(b => Math.hypot(b.x - t.x, b.y - t.y) > 48 * sc));
 
-  flowers = Array.from({ length: 85 }, () => ({
+  flowers = Array.from({ length: 80 }, () => ({
     x: Math.random() * viewW,
     y: Math.random() * viewH,
     c: Math.random() > 0.5 ? '#fde047' : '#ffffff'
@@ -159,11 +133,8 @@ function update(dt) {
     countdown = Math.max(0, countdown - dt);
     const cdEl = document.getElementById('countdown');
     if (cdEl) {
-      if (countdown > 0) {
-        cdEl.textContent = Math.ceil(countdown);
-      } else {
-        cdEl.classList.add('hidden');
-      }
+      if (countdown > 0) cdEl.textContent = Math.ceil(countdown);
+      else cdEl.classList.add('hidden');
     }
     return;
   }
@@ -173,6 +144,7 @@ function update(dt) {
   const spawnRate = diff === 'easy' ? 1.4 : diff === 'med' ? 1.1 : 0.85;
   const aiRate = diff === 'easy' ? 3.5 : diff === 'med' ? 2.2 : 1.3;
   const activeCount = (parseInt(document.getElementById('bot-count').value, 10) || 3) + 1;
+  const sc = typeof getScale === 'function' ? getScale() : 0.7;
 
   bases.forEach(b => {
     if (b.owner !== -1 && b.troops < 60 && (b.timer += dt) >= spawnRate) { b.timer = 0; b.troops++; }
@@ -180,17 +152,13 @@ function update(dt) {
 
   for (let i = queues.length - 1; i >= 0; i--) {
     const q = queues.at(i);
-    if (q.from.owner !== q.owner) {
-      queues.splice(i, 1);
-      checkGameEnd();
-      continue;
-    }
+    if (q.from.owner !== q.owner) { queues.splice(i, 1); checkGameEnd(); continue; }
     q.timer -= dt;
     while (q.timer <= 0 && q.left > 0) {
       q.left--; q.timer += 0.085;
       const a = Math.atan2(q.to.y - q.from.y, q.to.x - q.from.x) + (Math.random() - 0.5) * 1.1;
-      const d = 16 + Math.random() * 12;
-      units.push({ x: q.from.x + Math.cos(a) * d, y: q.from.y + Math.sin(a) * d, to: q.to, owner: q.owner, spd: 43.4 + Math.random() * 9.8, wob: Math.random() * 6 });
+      const d = (15 + Math.random() * 10) * sc;
+      units.push({ x: q.from.x + Math.cos(a) * d, y: q.from.y + Math.sin(a) * d, to: q.to, owner: q.owner, spd: (43.4 + Math.random() * 9.8) * sc, wob: Math.random() * 6 });
     }
     if (q.left <= 0) queues.splice(i, 1);
   }
@@ -202,19 +170,17 @@ function update(dt) {
 
   for (let i = units.length - 1; i >= 0; i--) {
     const u = units.at(i), dx = u.to.x - u.x, dy = u.to.y - u.y, dist = Math.hypot(dx, dy);
-    if (dist < 22) {
-      if (u.to.owner === u.owner) {
-        u.to.troops++;
-      } else if (--u.to.troops < 0) {
-        u.to.owner = u.owner;
-        u.to.troops = 1;
+    if (dist < 20 * sc) {
+      if (u.to.owner === u.owner) u.to.troops++;
+      else if (--u.to.troops < 0) {
+        u.to.owner = u.owner; u.to.troops = 1;
         if (typeof playCaptureSound === 'function') playCaptureSound();
       }
       units.splice(i, 1);
       checkGameEnd();
     } else {
       u.wob += dt * 7;
-      const nx = dx / dist, ny = dy / dist, s = Math.sin(u.wob) * 10;
+      const nx = dx / dist, ny = dy / dist, s = Math.sin(u.wob) * 9 * sc;
       u.x += (nx * u.spd - ny * s) * dt;
       u.y += (ny * u.spd + nx * s) * dt;
     }
@@ -242,7 +208,7 @@ canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.cli
 canvas.addEventListener('mousedown', e => {
   if (typeof initAudio === 'function') initAudio();
   if (countdown > 0) return;
-  const hitRadius = viewW < 520 ? 34 : 40;
+  const hitRadius = 36 * (typeof getScale === 'function' ? getScale() : 0.7);
   const hit = bases.find(b => Math.hypot(b.x - e.clientX, b.y - e.clientY) < hitRadius);
   if (hit && !selected && hit.owner === 0) selected = hit;
   else { if (hit && selected && selected !== hit && selected.owner === 0) sendCrowd(selected, hit); selected = null; }

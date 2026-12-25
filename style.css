@@ -1,30 +1,32 @@
 * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
-body {
+html, body {
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background: #2d5a27;
+  background: #3f7d32;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   touch-action: none;
 }
 #ui-bar {
   position: fixed;
-  top: 10px;
-  right: 12px;
+  top: 8px;
+  right: 10px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   z-index: 10;
 }
 .pill, button {
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.75);
   color: #fff;
   border: none;
-  padding: 6px 10px;
+  padding: 5px 9px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: bold;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
 }
 select {
@@ -32,16 +34,19 @@ select {
   color: #fff;
   border: none;
   font-weight: bold;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
   outline: none;
 }
-select option {
-  background: #1e293b;
-  color: #fff;
-}
+select option { background: #1e293b; color: #fff; }
 button:hover, .pill:hover { background: rgba(30, 41, 59, 0.9); }
-canvas { display: block; width: 100vw; height: 100vh; }
+canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 #overlay {
   position: fixed;
   inset: 0;
@@ -51,33 +56,18 @@ canvas { display: block; width: 100vw; height: 100vh; }
   align-items: center;
   z-index: 20;
 }
-#overlay.hidden { display: none; }
+.hidden { display: none !important; }
 .modal {
   background: #1e293b;
-  padding: 28px 42px;
+  padding: 24px 36px;
   border-radius: 14px;
   text-align: center;
   color: #fff;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
-.modal h1 { font-size: 30px; }
-.modal p { font-size: 16px; color: #cbd5e1; }
-.modal button { font-size: 20px; padding: 8px 20px; background: #3b82f6; }
-#countdown {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 130px;
-  font-weight: 900;
-  color: #fde047;
-  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.85), 0 0 4px #0f172a;
-  pointer-events: none;
-  z-index: 15;
-}
-#countdown.hidden {
-  display: none;
-}
+.modal h1 { font-size: 28px; }
+.modal p { font-size: 15px; color: #cbd5e1; }
+.modal button { font-size: 18px; padding: 8px 20px; background: #3b82f6; }

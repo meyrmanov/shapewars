@@ -1,6 +1,9 @@
 function getScale() {
-  return viewW < 520 ? 0.72 : 1;
+  const byW = viewW / 950;
+  const byH = viewH / 580;
+  return Math.max(0.55, Math.min(1, byW, byH));
 }
+
 
 function drawShape(shape, x, y, s, color) {
   ctx.fillStyle = color;
