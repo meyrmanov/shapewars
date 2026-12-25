@@ -15,7 +15,7 @@ const PLAYERS = new Array(
 );
 
 let bases = new Array(), units = new Array(), queues = new Array(), trees = new Array(), flowers = new Array();
-let selected = null, mouse = { x: 0, y: 0 }, gameOver = false, lastT = 0, aiT = 0, stepT = 0, matchTime = 0;
+let selected = null, mouse = { x: 0, y: 0 }, gameOver = false, lastT = 0, aiT = 0, stepT = 0, matchTime = 0, countdown = 3;
 
 function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
 window.addEventListener('resize', resize);
@@ -28,7 +28,7 @@ function formatTime(sec) {
 }
 
 function initGame() {
-  gameOver = false; selected = null; matchTime = 0;
+  gameOver = false; selected = null; matchTime = 0; countdown = 3;
   bases = new Array(); units = new Array(); queues = new Array();
   document.getElementById('overlay').classList.add('hidden');
 
@@ -71,6 +71,11 @@ function sendCrowd(from, to) {
 
 function update(dt) {
   if (gameOver) return;
+  if (countdown > 0) {
+    countdown = Math.max(0, countdown - dt);
+    return;
+  }
+
   matchTime += dt;
   const diff = document.getElementById('difficulty').value;
   const spawnRate = diff === 'easy' ? 1.4 : diff === 'med' ? 1.1 : 0.85;
@@ -86,17 +91,17 @@ function update(dt) {
     if (q.from.owner !== q.owner) { queues.splice(i, 1); continue; }
     q.timer -= dt;
     while (q.timer <= 0 && q.left > 0) {
-      q.left--; q.timer += 0.06;
+      q.left--; q.timer += 0.085;
       const a = Math.atan2(q.to.y - q.from.y, q.to.x - q.from.x) + (Math.random() - 0.5) * 1.1;
       const d = 18 + Math.random() * 14;
-      units.push({ x: q.from.x + Math.cos(a) * d, y: q.from.y + Math.sin(a) * d, to: q.to, owner: q.owner, spd: 62 + Math.random() * 14, wob: Math.random() * 6 });
+      units.push({ x: q.from.x + Math.cos(a) * d, y: q.from.y + Math.sin(a) * d, to: q.to, owner: q.owner, spd: 43.4 + Math.random() * 9.8, wob: Math.random() * 6 });
     }
     if (q.left <= 0) queues.splice(i, 1);
   }
 
   if (units.length > 0 && (stepT -= dt) <= 0) {
     if (typeof playMarchSound === 'function') playMarchSound();
-    stepT = Math.max(0.11, 0.25 - units.length * 0.002);
+    stepT = Math.max(0.16, 0.35 - units.length * 0.0025);
   }
 
   for (let i = units.length - 1; i >= 0; i--) {
@@ -116,8 +121,8 @@ function update(dt) {
       }
       units.splice(i, 1);
     } else {
-      u.wob += dt * 10;
-      const nx = dx / dist, ny = dy / dist, s = Math.sin(u.wob) * 14;
+      u.wob += dt * 7;
+      const nx = dx / dist, ny = dy / dist, s = Math.sin(u.wob) * 10;
       u.x += (nx * u.spd - ny * s) * dt;
       u.y += (ny * u.spd + nx * s) * dt;
     }
@@ -144,6 +149,7 @@ function loop(ts) {
 canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
 canvas.addEventListener('mousedown', e => {
   if (typeof initAudio === 'function') initAudio();
+  if (countdown > 0) return;
   const hit = bases.find(b => Math.hypot(b.x - e.clientX, b.y - e.clientY) < 40);
   if (hit && !selected && hit.owner === 0) selected = hit;
   else { if (hit && selected && selected !== hit && selected.owner === 0) sendCrowd(selected, hit); selected = null; }

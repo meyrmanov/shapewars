@@ -68,6 +68,32 @@ function drawPowerPie() {
   ctx.stroke();
 }
 
+function drawCountdown() {
+  if (countdown <= 0) return;
+  const num = Math.ceil(countdown);
+  const frac = countdown - Math.floor(countdown);
+  const scale = 1 + frac * 0.35;
+
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 72, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.font = 'bold 110px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#0f172a';
+  ctx.strokeText(num, 0, 4);
+  ctx.fillStyle = '#fde047';
+  ctx.fillText(num, 0, 4);
+  ctx.restore();
+}
+
 function draw() {
   ctx.fillStyle = '#3f7d32';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -162,4 +188,5 @@ function draw() {
   });
 
   drawPowerPie();
+  drawCountdown();
 }
