@@ -16,10 +16,40 @@ const PLAYERS = new Array(
 
 let bases = new Array(), units = new Array(), queues = new Array(), trees = new Array(), flowers = new Array();
 let selected = null, mouse = { x: 0, y: 0 }, gameOver = false, lastT = 0, aiT = 0, stepT = 0, matchTime = 0, countdown = 3;
+let viewW = window.innerWidth, viewH = window.innerHeight;
 
-function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+function resize() {
+  const prevW = viewW, prevH = viewH;
+  viewW = document.documentElement.clientWidth || window.innerWidth;
+  viewH = document.documentElement.clientHeight || window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  canvas.width = Math.floor(viewW * dpr);
+  canvas.height = Math.floor(viewH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if (bases.length > 0 && prevW > 0 && prevH > 0) {
+    const rx = viewW / prevW, ry = viewH / prevH;
+    bases.forEach(b => { b.x *= rx; b.y = Math.max(95, b.y * ry); });
+    units.forEach(u => { u.x *= rx; u.y *= ry; });
+    trees.forEach(t => { t.x *= rx; t.y *= ry; });
+    flowers.forEach(f => { f.x *= rx; f.y *= ry; });
+  }
+}
 window.addEventListener('resize', resize);
 resize();
+
+function toggleFullscreen() {
+  const doc = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    if (doc.requestFullscreen) doc.requestFullscreen().catch(() => {});
+    else if (doc.webkitRequestFullscreen) doc.webkitRequestFullscreen();
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
+  setTimeout(resize, 250);
+}
 
 function formatTime(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -43,6 +73,7 @@ function checkGameEnd() {
 }
 
 function initGame() {
+  resize();
   gameOver = false; selected = null; matchTime = 0; countdown = 3;
   bases = new Array(); units = new Array(); queues = new Array();
   document.getElementById('overlay').classList.add('hidden');
@@ -64,20 +95,21 @@ function initGame() {
     castleSel.value = String(count);
   }
 
-  const cols = canvas.width > canvas.height ? 5 : 4;
+  const cols = viewW > viewH ? 5 : 3;
   const rows = Math.ceil(count / cols);
-  const startY = 105;
-  const usableW = Math.max(200, canvas.width - 110);
-  const usableH = Math.max(200, canvas.height - startY - 55);
+  const startY = 95;
+  const padX = viewW < 520 ? 38 : 55;
+  const usableW = Math.max(160, viewW - padX * 2);
+  const usableH = Math.max(180, viewH - startY - 45);
   const cellW = usableW / cols;
   const cellH = usableH / rows;
 
   const slots = new Array();
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const jitterX = (Math.random() - 0.5) * cellW * 0.45;
-      const jitterY = (Math.random() - 0.5) * cellH * 0.45;
-      const x = 55 + cellW * (c + 0.5) + jitterX;
+      const jitterX = (Math.random() - 0.5) * cellW * 0.4;
+      const jitterY = (Math.random() - 0.5) * cellH * 0.4;
+      const x = padX + cellW * (c + 0.5) + jitterX;
       const y = startY + cellH * (r + 0.5) + jitterY;
       slots.push({ x, y });
     }
@@ -101,15 +133,15 @@ function initGame() {
     });
   }
 
-  trees = Array.from({ length: 45 }, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    r: 14 + Math.random() * 12
-  })).filter(t => bases.every(b => Math.hypot(b.x - t.x, b.y - t.y) > 65));
+  trees = Array.from({ length: 40 }, () => ({
+    x: Math.random() * viewW,
+    y: Math.random() * viewH,
+    r: 13 + Math.random() * 11
+  })).filter(t => bases.every(b => Math.hypot(b.x - t.x, b.y - t.y) > 55));
 
-  flowers = Array.from({ length: 90 }, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
+  flowers = Array.from({ length: 85 }, () => ({
+    x: Math.random() * viewW,
+    y: Math.random() * viewH,
     c: Math.random() > 0.5 ? '#fde047' : '#ffffff'
   }));
 }
@@ -157,7 +189,7 @@ function update(dt) {
     while (q.timer <= 0 && q.left > 0) {
       q.left--; q.timer += 0.085;
       const a = Math.atan2(q.to.y - q.from.y, q.to.x - q.from.x) + (Math.random() - 0.5) * 1.1;
-      const d = 18 + Math.random() * 14;
+      const d = 16 + Math.random() * 12;
       units.push({ x: q.from.x + Math.cos(a) * d, y: q.from.y + Math.sin(a) * d, to: q.to, owner: q.owner, spd: 43.4 + Math.random() * 9.8, wob: Math.random() * 6 });
     }
     if (q.left <= 0) queues.splice(i, 1);
@@ -170,7 +202,7 @@ function update(dt) {
 
   for (let i = units.length - 1; i >= 0; i--) {
     const u = units.at(i), dx = u.to.x - u.x, dy = u.to.y - u.y, dist = Math.hypot(dx, dy);
-    if (dist < 24) {
+    if (dist < 22) {
       if (u.to.owner === u.owner) {
         u.to.troops++;
       } else if (--u.to.troops < 0) {
@@ -210,7 +242,8 @@ canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.cli
 canvas.addEventListener('mousedown', e => {
   if (typeof initAudio === 'function') initAudio();
   if (countdown > 0) return;
-  const hit = bases.find(b => Math.hypot(b.x - e.clientX, b.y - e.clientY) < 40);
+  const hitRadius = viewW < 520 ? 34 : 40;
+  const hit = bases.find(b => Math.hypot(b.x - e.clientX, b.y - e.clientY) < hitRadius);
   if (hit && !selected && hit.owner === 0) selected = hit;
   else { if (hit && selected && selected !== hit && selected.owner === 0) sendCrowd(selected, hit); selected = null; }
 });
